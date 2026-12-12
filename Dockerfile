@@ -25,6 +25,10 @@ COPY --chown=node:node team-gateway/package.json ./package.json
 COPY --chown=node:node team-gateway/src ./src
 # Writable home for KAGGLE_STATE_FILE (compose mounts a named volume here; the container is otherwise read-only).
 RUN mkdir -p /state && chown node:node /state
+# No npm at runtime (CMD is `node src/main.js`). The base image's bundled npm carries
+# cross-spawn 7.0.6 (CVE-2026-137199, trivy CRITICAL, fixed in 7.1.0), so drop it.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 USER node
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
@@ -37,6 +41,9 @@ ENV NODE_ENV=production
 WORKDIR /proxy
 COPY --chown=node:node access-proxy/package.json ./package.json
 COPY --chown=node:node access-proxy/src ./src
+# No npm at runtime (CMD is `node src/main.js`); see the team-gateway stage.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
@@ -64,6 +71,10 @@ COPY --from=build --chown=node:node /app/seed ./seed
 COPY --from=build --chown=node:node /app/mock-media ./mock-media
 # The database and every file members make live here. Mount a volume on it.
 RUN mkdir -p /data && chown node:node /data
+# No npm at runtime: CMD runs next's own bin with node, which is exactly what the `start`
+# script in package.json (`next start`) resolves to. See the team-gateway stage for why.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 VOLUME ["/data"]
 USER node
 EXPOSE 3000
