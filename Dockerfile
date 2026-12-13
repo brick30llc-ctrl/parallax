@@ -25,6 +25,11 @@ COPY --chown=node:node team-gateway/package.json ./package.json
 COPY --chown=node:node team-gateway/src ./src
 # Writable home for KAGGLE_STATE_FILE (compose mounts a named volume here; the container is otherwise read-only).
 RUN mkdir -p /state && chown node:node /state
+# Base-image OS patches. node:22-bookworm-slim still ships the unpatched Debian 12 packages
+# (util-linux, glibc, pam, zstd, zlib), so pull the security updates in at build time.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 # No npm at runtime (CMD is `node src/main.js`). The base image's bundled npm carries
 # cross-spawn 7.0.6 (CVE-2026-137199, trivy CRITICAL, fixed in 7.1.0), so drop it.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
@@ -41,6 +46,11 @@ ENV NODE_ENV=production
 WORKDIR /proxy
 COPY --chown=node:node access-proxy/package.json ./package.json
 COPY --chown=node:node access-proxy/src ./src
+# Base-image OS patches. node:22-bookworm-slim still ships the unpatched Debian 12 packages
+# (util-linux, glibc, pam, zstd, zlib), so pull the security updates in at build time.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 # No npm at runtime (CMD is `node src/main.js`); see the team-gateway stage.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
   /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
@@ -54,6 +64,7 @@ CMD ["node", "src/main.js"]
 FROM ${NODE_IMAGE} AS parallax
 # ffmpeg gives Parallax poster frames and the length of compressed audio. It works without it.
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production \
