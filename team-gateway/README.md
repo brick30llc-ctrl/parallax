@@ -168,11 +168,11 @@ template is `src/backends/kaggle-flux-kernel.py`.
 
 Two ways, both configured in `.env.team.example`.
 
-**A. Built-in engine through an Anthropic-format router endpoint (tested).** Set `SUPER_MODE=live`,
+**A. Built-in engine through an Anthropic-format router endpoint (tested).** Set `AGENT_MODE=live`,
 `ANTHROPIC_BASE_URL` to the router's base address, any non-empty `ANTHROPIC_API_KEY`, and
-`SUPER_LLM_MODEL` to a router alias. Keep the chat's model picker on "Auto": picking a Claude model
+`AGENT_LLM_MODEL` to a router alias (the older `SUPER_*` names still work), and `AGENT_ALLOWED_EMAILS` to the team members who may use the live agent: unset means nobody. Keep the chat's model picker on "Auto": picking a Claude model
 by name would send that name to the router. Making the server ignore the picker takes about three
-lines in `resolveLlmModel` in `src/server/super/config.ts`.
+lines in `resolveLlmModel` in `src/server/agent/config.ts`.
 
 **B. Hermes engine.** Needs the agent's API key, a 24-character-or-longer token, and an
 `mcp_servers` entry in the agent's own config so it can call back to Parallax. Read the warning in
